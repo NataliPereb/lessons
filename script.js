@@ -22,6 +22,7 @@ const appData = {
     servicePercentPrice: 0,
     service1: "",
     service2: "",
+    discount: "",
 
     isNumber(num) {
         return !isNaN(parseFloat(num)) && isFinite(num);
@@ -94,18 +95,23 @@ const appData = {
             appData.fullPrice - (appData.fullPrice * appData.rollback) / 100,
         );
     },
+
+    start() {
+        appData.asking();
+        appData.allServicePrices = appData.getAllServicePrices();
+        appData.fullPrice = appData.getFullPrice();
+        appData.servicePercentPrice = appData.getServicePercentPrices();
+        appData.title = appData.getTitle();
+        appData.discount = appData.getRolleBackMessage(appData.fullPrice);
+
+        appData.logger();
+    },
+
+    logger() {
+        for (let key in appData) {
+            console.log(appData[key]);
+        }
+    },
 };
 
-appData.asking();
-appData.allServicePrices = appData.getAllServicePrices();
-appData.fullPrice = appData.getFullPrice();
-appData.servicePercentPrice = appData.getServicePercentPrices();
-appData.title = appData.getTitle();
-
-let discount = appData.getRolleBackMessage(appData.fullPrice);
-
-console.log(appData.allServicePrices);
-console.log(appData.fullPrice);
-console.log(appData.servicePercentPrice);
-console.log(appData.title);
-console.log(discount);
+appData.start();
