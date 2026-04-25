@@ -88,11 +88,16 @@ const appData = {
             do {
                 name = prompt("Какой дополнительный тип услуги нужен?");
             } while (!appData.isValid(name, "text"));
+
             let price = 0;
 
             do {
                 price = prompt("Сколько это будет стоить?");
             } while (!appData.isValid(price, "number"));
+
+            if (appData.services[name] !== undefined) {
+                name += i;
+            }
 
             appData.services[name] = +price;
         }
@@ -101,9 +106,10 @@ const appData = {
     },
 
     addPrices() {
-        for (let screen of appData.screens) {
-            appData.screenPrice += +screen.price;
-        }
+        appData.screenPrice = appData.screens.reduce(
+            (sum, screen) => sum + +screen.price,
+            0,
+        );
 
         for (let key in appData.services) {
             appData.allServicePrices += appData.services[key];
