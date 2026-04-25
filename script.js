@@ -1,116 +1,150 @@
 "use strict";
 
-//let title;
-//let screens;
-//let screenPrice;
-//let adaptive;
-
-//let rollback = 10;
-//let fullPrice;
-//let servicePercentPrice;
-//let service1;
-//let service2;
-
 const appData = {
     title: "",
-    screens: "",
+    screens: [],
     screenPrice: 0,
     adaptive: "",
     rollback: 10,
     allServicePrices: 0,
     fullPrice: 0,
     servicePercentPrice: 0,
-    service1: "",
-    service2: "",
+    services: {},
     discount: "",
+
+    start() {
+        appData.asking();
+        appData.addPrices();
+        appData.getFullPrice();
+        appData.getServicePercentPrices();
+        appData.getTitle();
+
+        appData.getRolleBackMessage(appData.fullPrice);
+
+        appData.logger();
+    },
 
     isNumber(num) {
         return !isNaN(parseFloat(num)) && isFinite(num);
     },
 
+    isValid(value, type) {
+        if (value === null) return false;
+        let str = String(value).trim();
+        if (str === "") return false;
+
+        if (type === "text") {
+            for (let i = 0; i < str.length; i++) {
+                let code = str.charCodeAt(i);
+                if (
+                    (code >= 65 && code <= 90) ||
+                    (code >= 97 && code <= 122) ||
+                    (code >= 1040 && code <= 1103) ||
+                    code === 1025 ||
+                    code === 1105
+                ) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        if (type === "number") {
+            for (let i = 0; i < str.length; i++) {
+                if (str[i] < "0" || str[i] > "9") {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        return false;
+    },
+
     asking() {
-        appData.title = prompt(
-            "Как называется ваш проект?",
-            "Калькулятор верстки",
-        );
-        appData.screens = prompt(
-            "Какие типы экранов нужно разработать?",
-            "Простые, сложные",
-        );
         do {
-            appData.screenPrice = prompt("Сколько будет стоить данная работа?");
-        } while (!appData.isNumber(appData.screenPrice));
+            appData.title = prompt(
+                "Как называется ваш проект?",
+                "Калькулятор верстки",
+            );
+        } while (!appData.isValid(appData.title, "text"));
+
+        for (let i = 0; i < 2; i++) {
+            let name;
+            do {
+                name = prompt("Какие типы экранов нужно разработать?");
+            } while (!appData.isValid(name, "text"));
+            let price = 0;
+
+            do {
+                price = prompt("Сколько будет стоить данная работа?");
+            } while (!appData.isValid(price, "number"));
+
+            appData.screens.push({ id: i, name: name, price: price });
+        }
+
+        for (let i = 0; i < 2; i++) {
+            let name;
+            do {
+                name = prompt("Какой дополнительный тип услуги нужен?");
+            } while (!appData.isValid(name, "text"));
+            let price = 0;
+
+            do {
+                price = prompt("Сколько это будет стоить?");
+            } while (!appData.isValid(price, "number"));
+
+            appData.services[name] = +price;
+        }
 
         appData.adaptive = confirm("Нужен ли адаптив на сайте?");
     },
 
-    getRolleBackMessage(price) {
-        if (price >= 30000) {
-            return "Даем скидку в 10%";
-        } else if (price >= 15000 && price < 30000) {
-            return "Даем скидку в 5%";
-        } else if (price >= 0 && price < 15000) {
-            return "Скидка не предусмотрена";
-        } else if (price < 0) {
-            return "Что то пошло не так";
+    addPrices() {
+        for (let screen of appData.screens) {
+            appData.screenPrice += +screen.price;
+        }
+
+        for (let key in appData.services) {
+            appData.allServicePrices += appData.services[key];
         }
     },
 
-    getAllServicePrices() {
-        let sum = 0;
-
-        for (let i = 0; i < 2; i++) {
-            if (i === 0) {
-                appData.service1 = prompt(
-                    "Какой дополнительный тип услуги нужен?",
-                );
-            } else if (i === 1) {
-                appData.service2 = prompt(
-                    "Какой дополнительный тип услуги нужен?",
-                );
-            }
-
-            let price;
-            do {
-                price = +prompt("Сколько это будет стоить?");
-            } while (!appData.isNumber(price));
-            sum += price;
+    getRolleBackMessage(price) {
+        if (price >= 30000) {
+            appData.discount = "Даем скидку в 10%";
+        } else if (price >= 15000 && price < 30000) {
+            appData.discount = "Даем скидку в 5%";
+        } else if (price >= 0 && price < 15000) {
+            appData.discount = "Скидка не предусмотрена";
+        } else if (price < 0) {
+            appData.discount = "Что то пошло не так";
         }
-
-        return sum;
     },
 
     getFullPrice() {
-        return appData.screenPrice + appData.allServicePrices;
+        appData.fullPrice = appData.screenPrice + appData.allServicePrices;
     },
 
     getTitle() {
-        let titleLower = appData.title.trim().toLowerCase();
-        let res = titleLower.charAt(0).toUpperCase() + titleLower.slice(1);
-        return res;
+        let a = appData.title.trim().toLowerCase();
+        appData.title = a.charAt(0).toUpperCase() + a.slice(1);
     },
 
     getServicePercentPrices() {
-        return Math.ceil(
+        appData.servicePercentPrice = Math.ceil(
             appData.fullPrice - (appData.fullPrice * appData.rollback) / 100,
         );
     },
 
-    start() {
-        appData.asking();
-        appData.allServicePrices = appData.getAllServicePrices();
-        appData.fullPrice = appData.getFullPrice();
-        appData.servicePercentPrice = appData.getServicePercentPrices();
-        appData.title = appData.getTitle();
-        appData.discount = appData.getRolleBackMessage(appData.fullPrice);
-
-        appData.logger();
-    },
-
     logger() {
-        for (let key in appData) {
-            console.log(appData[key]);
-        }
+        console.log(`Название проекта: ${appData.title}`);
+        console.log(`Типы экранов:`, appData.screens);
+        console.log(`Адаптив: ${appData.adaptive ? "Да" : "Нет"}`);
+        console.log(`Услуги:`, appData.services);
+        console.log(`Полная стоимость: ${appData.fullPrice}`);
+        console.log(`Стоимость со скидкой: ${appData.servicePercentPrice}`);
+        console.log(`Скидка: ${appData.discount}`);
     },
 };
 
