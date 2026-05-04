@@ -17,6 +17,10 @@ const totalPrice = totalInputs[3];
 const priceWithRollback = totalInputs[4];
 let screen = document.querySelectorAll(".screen");
 
+const inputText = document.querySelectorAll(".main-controls input[type=text]");
+const mainControlsSelect = document.querySelectorAll(".main-controls select");
+const check = document.querySelectorAll("input[type=checkbox]");
+
 const appData = {
     title: "",
     screens: [],
@@ -31,14 +35,15 @@ const appData = {
     servicesNumber: {},
     discount: "",
     init() {
-        appData.addTitle();
-        startBtn.addEventListener("click", appData.start);
-        screenBtn.addEventListener("click", appData.addScreenBlock);
+        this.addTitle();
+        startBtn.addEventListener("click", () => this.start());
+        screenBtn.addEventListener("click", () => this.addScreenBlock());
         inputRange.addEventListener("input", (e) => {
             const value = e.target.value;
             spanRange.textContent = value;
-            appData.rollback = +value;
+            this.rollback = +value;
         });
+        resetBtn.addEventListener("click", () => this.reset());
     },
     addTitle() {
         document.title = title.textContent;
@@ -48,22 +53,79 @@ const appData = {
             alert("Заполните все поля выбора экранов и их количество");
             return;
         }
-        appData.addScreens();
-        appData.addServices();
-        appData.addPrices();
+        this.addScreens();
+        this.addServices();
+        this.addPrices();
 
-        appData.showResult();
-        console.log(appData);
+        this.showResult();
+        this.disabled(true);
+    },
+    disabled(bool) {
+        inputText.forEach((elem) => {
+            elem.disabled = bool;
+        });
+        mainControlsSelect.forEach((elem) => {
+            elem.disabled = bool;
+        });
+        screenBtn.disabled = bool;
+        if (bool) {
+            startBtn.style.display = "none";
+            resetBtn.style.display = "inline-block";
+        } else {
+            startBtn.style.display = "inline-block";
+            resetBtn.style.display = "none";
+        }
+        inputRange.disabled = bool;
+        check.forEach((checkbox) => {
+            checkbox.disabled = bool;
+        });
+    },
+    reset() {
+        screen = document.querySelectorAll(".screen");
+        for (let i = screen.length - 1; i > 0; i--) {
+            screen[i].remove();
+        }
+
+        inputText.forEach((elem) => {
+            elem.value = "";
+        });
+
+        mainControlsSelect.forEach((elem) => {
+            elem.selectedIndex = 0;
+        });
+        const check = document.querySelectorAll("input[type=checkbox]");
+        check.forEach((checkbox) => {
+            checkbox.checked = false;
+        });
+
+        inputRange.value = 0;
+        spanRange.textContent = "0";
+        this.rollback = 0;
+
+        for (let i = 0; i < totalInputs.length; i++) {
+            totalInputs[i].value = "0";
+        }
+
+        this.screens = [];
+        this.screenPrice = 0;
+        this.servicePricesPercent = 0;
+        this.servicePricesNumber = 0;
+        this.fullPrice = 0;
+        this.servicePercentPrice = 0;
+        this.servicesPercent = {};
+        this.servicesNumber = {};
+
+        this.disabled(false);
     },
     isNumber(num) {
         return !isNaN(parseFloat(num)) && isFinite(num);
     },
     showResult() {
-        priceLayout.value = appData.screenPrice;
+        priceLayout.value = this.screenPrice;
         priceAdditional.value =
-            appData.servicePricesPercent + appData.servicePricesNumber;
-        totalPrice.value = appData.fullPrice;
-        priceWithRollback.value = appData.servicePercentPrice;
+            this.servicePricesPercent + this.servicePricesNumber;
+        totalPrice.value = this.fullPrice;
+        priceWithRollback.value = this.servicePercentPrice;
     },
     addScreens() {
         screen = document.querySelectorAll(".screen");
@@ -73,7 +135,7 @@ const appData = {
             const selectName =
                 select.options[select.selectedIndex].textContent.trim();
 
-            appData.screens.push({
+            this.screens.push({
                 id: index,
                 name: selectName,
                 price: +select.value * +input.value,
@@ -87,7 +149,7 @@ const appData = {
             const label = item.querySelector("label");
             const input = item.querySelector("input[type=text]");
             if (check.checked) {
-                appData.servicesPercent[label.textContent] = +input.value;
+                this.servicesPercent[label.textContent] = +input.value;
             }
         });
 
@@ -96,7 +158,7 @@ const appData = {
             const label = item.querySelector("label");
             const input = item.querySelector("input[type=text]");
             if (check.checked) {
-                appData.servicesNumber[label.textContent] = +input.value;
+                this.servicesNumber[label.textContent] = +input.value;
             }
         });
     },
@@ -153,32 +215,32 @@ const appData = {
     },
 
     addPrices() {
-        appData.screenPrice = appData.screens.reduce(
+        this.screenPrice = this.screens.reduce(
             (sum, screen) => sum + +screen.price,
             0,
         );
 
-        for (let key in appData.servicesNumber) {
-            appData.servicePricesNumber += appData.servicesNumber[key];
+        for (let key in this.servicesNumber) {
+            this.servicePricesNumber += this.servicesNumber[key];
         }
 
-        for (let key in appData.servicesPercent) {
-            appData.servicePricesPercent +=
-                (appData.screenPrice * appData.servicesPercent[key]) / 100;
+        for (let key in this.servicesPercent) {
+            this.servicePricesPercent +=
+                (this.screenPrice * this.servicesPercent[key]) / 100;
         }
 
-        appData.fullPrice =
-            appData.screenPrice +
-            appData.servicePricesPercent +
-            appData.servicePricesNumber;
+        this.fullPrice =
+            this.screenPrice +
+            this.servicePricesPercent +
+            this.servicePricesNumber;
 
-        appData.servicePercentPrice = Math.ceil(
-            appData.fullPrice - (appData.fullPrice * appData.rollback) / 100,
+        this.servicePercentPrice = Math.ceil(
+            this.fullPrice - (this.fullPrice * this.rollback) / 100,
         );
 
         let totalScreensCount = 0;
 
-        totalScreensCount = appData.screens.reduce(
+        totalScreensCount = this.screens.reduce(
             (sum, screen) => sum + screen.count,
             0,
         );
@@ -186,13 +248,13 @@ const appData = {
     },
 
     logger() {
-        console.log(`Название проекта: ${appData.title}`);
-        console.log(`Типы экранов:`, appData.screens);
-        console.log(`Адаптив: ${appData.adaptive ? "Да" : "Нет"}`);
-        console.log(`Услуги:`, appData.services);
-        console.log(`Полная стоимость: ${appData.fullPrice}`);
-        console.log(`Стоимость со скидкой: ${appData.servicePercentPrice}`);
-        console.log(`Скидка: ${appData.discount}`);
+        console.log(`Название проекта: ${this.title}`);
+        console.log(`Типы экранов:`, this.screens);
+        console.log(`Адаптив: ${this.adaptive ? "Да" : "Нет"}`);
+        console.log(`Услуги:`, this.services);
+        console.log(`Полная стоимость: ${this.fullPrice}`);
+        console.log(`Стоимость со скидкой: ${this.servicePercentPrice}`);
+        console.log(`Скидка: ${this.discount}`);
     },
 };
 
